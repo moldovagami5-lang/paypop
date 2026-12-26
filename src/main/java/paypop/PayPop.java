@@ -19,7 +19,7 @@ public class PayPop implements ClientModInitializer {
     // Group 1 = player name, group 2 = amount.
     private static final Pattern PAID = Pattern.compile(
             "^(\\.?\\w{2,16}) paid you \\$([\\d.,]+[KMBT]?)\\.?$", Pattern.CASE_INSENSITIVE);
-    private static final long DURATION = 4000;
+    private static final long DURATION = 3000;
 
     private static String text = "";
     private static long start = 0;
