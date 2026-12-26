@@ -15,8 +15,10 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 public class PayPop implements ClientModInitializer {
-            private static final Pattern PAID = Pattern.compile(
+    private static final Pattern PAID = Pattern.compile(
             "^(\\.?\\w{2,16}) paid you \\$\\h*([\\d.,]+[KMBT]?)\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern GOT = Pattern.compile(
+            "^SMP\\h*\\u00BB\\h*You received \\$\\h*([\\d.,]+[KMBT]?) from (\\.?\\w{2,16})\\.?$", Pattern.CASE_INSENSITIVE);
     private static final long DURATION = 3000;
 
     private static String name = "";
@@ -26,7 +28,7 @@ public class PayPop implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-                        String line = message.getString().replaceAll("§.", "").trim();
+            String line = message.getString().replaceAll("§.", "").trim();
             Matcher m = PAID.matcher(line);
             if (m.matches()) show(m.group(1), m.group(2));
             Matcher g = GOT.matcher(line);
@@ -56,7 +58,6 @@ public class PayPop implements ClientModInitializer {
         int cx = ctx.getScaledWindowWidth() / 2;
         int cy = ctx.getScaledWindowHeight() / 4;
 
-        // explosion of emeralds and gold
         ItemStack emerald = new ItemStack(Items.EMERALD);
         ItemStack gold = new ItemStack(Items.GOLD_INGOT);
         float s = t / 1000f;
@@ -68,7 +69,6 @@ public class PayPop implements ClientModInitializer {
             ctx.drawItem(i % 2 == 0 ? emerald : gold, x, y);
         }
 
-        // bounce in, shrink out
         float p = Math.min(1f, t / 350f) - 1f;
         float scale = 1f + 2.7f * p * p * p + 1.7f * p * p;
         scale *= Math.min(1f, (DURATION - t) / 250f);
