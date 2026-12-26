@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "paypop",
   "version": "1.0.0",
-  "name": "PayPop",
+  "name": "Pay Screen",
   "description": "Popup and animation when someone pays you.",
   "environment": "client",
   "entrypoints": { "client": ["paypop.PayPop"] },
