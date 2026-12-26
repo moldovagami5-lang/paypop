@@ -15,13 +15,12 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 
 public class PayPop implements ClientModInitializer {
-    // Change this line if your server words the payment message differently.
-    // Group 1 = player name, group 2 = amount.
     private static final Pattern PAID = Pattern.compile(
-            "^(\\.?\\w{2,16}) paid you \\$([\\d.,]+[KMBT]?)\\.?$", Pattern.CASE_INSENSITIVE);
+            "^(\\.?\\w{2,16}) paid you \\$\\h*([\\d.,]+[KMBT]?)\\.?$", Pattern.CASE_INSENSITIVE);
     private static final long DURATION = 3000;
 
-    private static String text = "";
+    private static String name = "";
+    private static String money = "";
     private static long start = 0;
 
     @Override
@@ -31,7 +30,6 @@ public class PayPop implements ClientModInitializer {
             if (m.matches()) show(m.group(1), m.group(2));
         });
 
-        // /paytest shows a fake popup so you can check it works
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
                 dispatcher.register(ClientCommandManager.literal("paytest").executes(c -> {
                     show("Steve", "5M");
@@ -41,8 +39,9 @@ public class PayPop implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.of("paypop", "popup"), (ctx, tick) -> render(ctx));
     }
 
-    private static void show(String name, String amount) {
-        text = name + " paid you $" + amount + "!";
+    private static void show(String who, String amount) {
+        name = who + " paid you";
+        money = "$" + amount;
         start = System.currentTimeMillis();
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player != null) client.player.playSound(SoundEvents.ENTITY_PLAYER_LEVELUP, 1f, 1f);
@@ -51,30 +50,39 @@ public class PayPop implements ClientModInitializer {
     private static void render(DrawContext ctx) {
         long t = System.currentTimeMillis() - start;
         if (t > DURATION) return;
-        int w = ctx.getScaledWindowWidth();
-        int h = ctx.getScaledWindowHeight();
+        int cx = ctx.getScaledWindowWidth() / 2;
+        int cy = ctx.getScaledWindowHeight() / 4;
 
-        // raining emeralds and gold
+        // explosion of emeralds and gold
         ItemStack emerald = new ItemStack(Items.EMERALD);
         ItemStack gold = new ItemStack(Items.GOLD_INGOT);
-        for (int i = 0; i < 40; i++) {
-            int x = (i * 97) % Math.max(1, w - 16);
-            int y = (int) (t * (0.08 + (i % 5) * 0.02)) - 20 - (i * 37) % 120;
-            if (y > -16 && y < h) ctx.drawItem(i % 2 == 0 ? emerald : gold, x, y);
+        float s = t / 1000f;
+        for (int i = 0; i < 48; i++) {
+            double angle = i * 2.4;
+            double speed = 60 + (i % 6) * 25;
+            int x = (int) (cx + Math.cos(angle) * speed * s) - 8;
+            int y = (int) (cy + Math.sin(angle) * speed * s + 70 * s * s) - 8;
+            ctx.drawItem(i % 2 == 0 ? emerald : gold, x, y);
         }
 
-        // banner slides down, then back up at the end
-        float in = Math.min(1f, t / 300f);
-        float out = Math.min(1f, (DURATION - t) / 300f);
-        int y = (int) (-30 + 70 * Math.min(in, out));
-        var font = MinecraftClient.getInstance().textRenderer;
-        int half = font.getWidth(text) + 12;
+        // bounce in, shrink out
+        float p = Math.min(1f, t / 350f) - 1f;
+        float scale = 1f + 2.7f * p * p * p + 1.7f * p * p;
+        scale *= Math.min(1f, (DURATION - t) / 250f);
 
-        ctx.fill(w / 2 - half, y - 8, w / 2 + half, y + 24, 0xC0000000);
+        var font = MinecraftClient.getInstance().textRenderer;
+        int half = Math.max(font.getWidth(name), font.getWidth(money) * 2) + 14;
+
         ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(w / 2f, y);
+        ctx.getMatrices().translate(cx, cy);
+        ctx.getMatrices().scale(scale, scale);
+        ctx.fill(-half, -26, half, 30, 0xD0101010);
+        ctx.fill(-half, -28, half, -26, 0xFFFFD700);
+        ctx.fill(-half, 30, half, 32, 0xFFFFD700);
         ctx.getMatrices().scale(2f, 2f);
-        ctx.drawCenteredTextWithShadow(font, text, 0, 0, 0xFF55FF55);
+        ctx.drawCenteredTextWithShadow(font, name, 0, -10, 0xFFFFFFFF);
+        ctx.getMatrices().scale(2f, 2f);
+        ctx.drawCenteredTextWithShadow(font, money, 0, 1, 0xFF55FF55);
         ctx.getMatrices().popMatrix();
     }
 }
